@@ -8,12 +8,9 @@ SEXP rep_row_names(SEXP x, int times) {
   int len = length(x);
   int counter = 0;
   PROTECT(out = allocVector(STRSXP, len * times));
-  SEXP* x_ptr = STRING_PTR(x);
-  SEXP* out_ptr = STRING_PTR(out);
   for (int i = 0; i < times; ++i) {
     for (int j = 0; j < len; ++j) {
-      out_ptr[counter] = x_ptr[j];
-      // SET_STRING_ELT( out, counter, STRING_ELT(x, j) );
+      SET_STRING_ELT(out, counter, STRING_ELT(x, j));
       ++counter;
     }
   }
@@ -25,12 +22,9 @@ SEXP rep_col_names(SEXP x, int each) {
   int len = length(x);
   PROTECT(out = allocVector(STRSXP, len * each));
   int counter = 0;
-  SEXP* ptr = STRING_PTR(x);
-  SEXP* out_ptr = STRING_PTR(out);
   for (int i = 0; i < len; ++i) {
     for (int j = 0; j < each; j++) {
-      out_ptr[counter] = ptr[i];
-      // SET_STRING_ELT( out, counter, ptr[i] );
+      SET_STRING_ELT(out, counter, STRING_ELT(x, i));
       ++counter;
     }
   }
@@ -74,10 +68,8 @@ SEXP matrix_to_vector(SEXP x, int size) {
     }
     case STRSXP: {
       PROTECT(out = allocVector(STRSXP, size));
-      SEXP* mat_ptr = STRING_PTR(x);
-      SEXP* out_ptr = STRING_PTR(out);
       for (int i = 0; i < size; ++i) {
-        out_ptr[i] = mat_ptr[i];
+        SET_STRING_ELT(out, i, STRING_ELT(x, i));
       }
       UNPROTECT(1);
       return out;
