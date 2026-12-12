@@ -35,7 +35,13 @@ SEXP transpose_list(SEXP x) {
     case REALSXP:
       HANDLE_CASE(REALSXP, double, REAL);
     case STRSXP:
-      HANDLE_CASE(STRSXP, SEXP, STRING_PTR);
+      for (int j = 0; j < N; ++j) {
+        SET_VECTOR_ELT(output, j, allocVector(STRSXP, n));
+        tmp = VECTOR_ELT(output, j);
+        for (int i = 0; i < n; ++i)
+          SET_STRING_ELT(tmp, i, STRING_ELT(VECTOR_ELT(x, i), j));
+      }
+      break;
     default: {
       Rf_error("Can't transpose a list with elements of type '%s'",
                CHAR(type2str(type)));

@@ -15,27 +15,12 @@ SEXP mat2vec(SEXP x) {
   int nCol = INTEGER(getAttrib(x, R_DimSymbol))[1];
   SEXP output = PROTECT(allocVector(VECSXP, nCol));
 
-#define HANDLE_CASE(ACCESSOR, CTYPE)                       \
-  {                                                        \
-    for (int i = 0; i < nCol; ++i) {                       \
-      SET_VECTOR_ELT(output, i, allocVector(type, nRow));  \
-      CTYPE* output_ptr = ACCESSOR(VECTOR_ELT(output, i)); \
-      CTYPE* x_ptr = ACCESSOR(x);                          \
-      for (int j = 0; j < nRow; ++j) {                     \
-        output_ptr[j] = x_ptr[nRow * i + j];               \
-      }                                                    \
-    }                                                      \
-    break;                                                 \
-  }
-
 #define HANDLE_CASE_MEMCPY(ACCESSOR, CTYPE)                                  \
   {                                                                          \
     for (int i = 0; i < nCol; ++i) {                                         \
-      char sz = sizeof(CTYPE);                                               \
       SET_VECTOR_ELT(output, i, allocVector(type, nRow));                    \
       SEXP elt = VECTOR_ELT(output, i);                                      \
-      memcpy(                                                                \
-          (char*)DATAPTR(elt), (char*)DATAPTR(x) + (i* nRow* sz), nRow* sz); \
+      memcpy(ACCESSOR(elt), ACCESSOR(x) + i * nRow, nRow * sizeof(CTYPE));   \
     }                                                                        \
     break;                                                                   \
   }
@@ -46,14 +31,19 @@ SEXP mat2vec(SEXP x) {
     case REALSXP:
       HANDLE_CASE_MEMCPY(REAL, double);
     case LGLSXP:
-      HANDLE_CASE_MEMCPY(INTEGER, int);
+      HANDLE_CASE_MEMCPY(LOGICAL, int);
     case STRSXP:
-      HANDLE_CASE(STRING_PTR, SEXP);
+      for (int i = 0; i < nCol; ++i) {
+        SET_VECTOR_ELT(output, i, allocVector(STRSXP, nRow));
+        SEXP elt = VECTOR_ELT(output, i);
+        for (int j = 0; j < nRow; ++j)
+          SET_STRING_ELT(elt, j, STRING_ELT(x, nRow * i + j));
+      }
+      break;
     default:
       error("Unhandled SEXP type '%s'", type2char(type));
   }
 
-#undef HANDLE_CASE
 #undef HANDLE_CASE_MEMCPY
 
   setAttrib(
